@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Relatório Tático Semanal — NovaTech Assistant</title>
+  <style>
+    :root {
+      --green: #22c55e;
+      --yellow: #eab308;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --orange: #fb923c;
+      --purple: #a78bfa;
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card2: #263349;
+      --border: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-light: #475569;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-size: 13px;
+      line-height: 1.5;
+      padding: 24px;
+    }
+
+    /* Header */
+    .report-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2px solid #1d4ed8;
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+    }
+    .report-title h1 { font-size: 17px; font-weight: 700; color: #93c5fd; }
+    .report-title p { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+    .report-meta { text-align: right; font-size: 11px; color: var(--text-muted); line-height: 1.9; }
+    .report-meta strong { color: var(--text); }
+
+    .sprint-badge {
+      display: inline-block;
+      background: #1e3a5f;
+      border: 1px solid #2563eb;
+      color: #93c5fd;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    /* Section titles */
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 6px 6px 0 0;
+      margin-top: 18px;
+      margin-bottom: 0;
+    }
+    .section-header h2 { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.6px; }
+    .section-body { border: 1px solid var(--border); border-top: none; border-radius: 0 0 6px 6px; overflow: hidden; margin-bottom: 0; }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      background: #0f1e33;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      padding: 7px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    td { padding: 8px 10px; border-bottom: 1px solid #1e2d3d; font-size: 12px; vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #1e2d3d55; }
+
+    /* Status dots */
+    .sdot { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .dot-green { background: var(--green); box-shadow: 0 0 5px var(--green); }
+    .dot-yellow { background: var(--yellow); box-shadow: 0 0 5px var(--yellow); }
+    .dot-red { background: var(--red); box-shadow: 0 0 5px var(--red); }
+    .dot-gray { background: var(--text-light); }
+
+    /* Metric value */
+    .metric-val { font-weight: 700; color: var(--text); }
+    .metric-val.placeholder { color: #475569; font-style: italic; }
+    .metric-meta { font-size: 10px; color: var(--text-light); margin-top: 1px; }
+
+    /* Dimension label */
+    .dim-label {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .dim-uso { background: #1e3a5f33; color: #60a5fa; border: 1px solid #1d4ed855; }
+    .dim-qualidade { background: #14532d33; color: #4ade80; border: 1px solid #15803d55; }
+    .dim-tecnica { background: #312e8133; color: #a78bfa; border: 1px solid #4338ca55; }
+    .dim-conteudo { background: #78350f33; color: #fb923c; border: 1px solid #92400e55; }
+
+    /* Alert badges */
+    .alert-no { color: var(--green); font-weight: 700; font-size: 11px; }
+    .alert-yes { color: var(--red); font-weight: 700; font-size: 11px; }
+
+    /* Classification badges */
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; }
+    .badge-doc { background: #78350f33; color: var(--orange); border: 1px solid #92400e55; }
+    .badge-chunk { background: #1e3a5f33; color: #60a5fa; border: 1px solid #1d4ed855; }
+    .badge-prompt { background: #14532d33; color: #4ade80; border: 1px solid #15803d55; }
+    .badge-thresh { background: #312e8133; color: var(--purple); border: 1px solid #4338ca55; }
+    .badge-g2a { background: #312e8133; color: var(--purple); border: 1px solid #4338ca55; }
+    .badge-g2b { background: #78350f33; color: var(--orange); border: 1px solid #92400e55; }
+    .badge-thumbs { background: #1e293b; color: var(--text-muted); border: 1px solid var(--border); }
+
+    /* Status feedback */
+    .status-triado { color: var(--yellow); font-size: 11px; font-weight: 600; }
+    .status-sprint { color: #60a5fa; font-size: 11px; font-weight: 600; }
+    .status-fechado { color: var(--green); font-size: 11px; font-weight: 600; }
+
+    /* Priority */
+    .prio-alta { color: var(--red); font-weight: 700; font-size: 11px; }
+    .prio-media { color: var(--yellow); font-weight: 700; font-size: 11px; }
+
+    /* Resp badges */
+    .resp-dgs { background: #1e3a5f33; color: #60a5fa; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 600; border: 1px solid #1d4ed855; }
+    .resp-nt { background: #78350f33; color: var(--orange); padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 600; border: 1px solid #92400e55; }
+
+    /* Free text area */
+    .free-text {
+      background: var(--card);
+      padding: 14px 16px;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-style: italic;
+      line-height: 1.7;
+      min-height: 80px;
+    }
+    .free-text.has-content { color: var(--text); font-style: normal; }
+
+    /* Summary bar */
+    .summary-bar {
+      display: flex;
+      gap: 16px;
+      padding: 10px 14px;
+      background: var(--card);
+      font-size: 12px;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+    .summary-item strong { color: var(--text); }
+
+    /* Footer */
+    footer {
+      margin-top: 24px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .draft-badge {
+      background: #78350f33;
+      border: 1px solid #92400e;
+      color: #fcd34d;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="report-header">
+  <div class="report-title">
+    <h1>Assistente NovaTech — Relatório Tático Semanal</h1>
+    <p>Referência operacional para o time DGS e operações NovaTech</p>
+  </div>
+  <div class="report-meta">
+    <span class="sprint-badge">Sprint [N]</span><br>
+    <strong>Período:</strong> [DD/MM] a [DD/MM/AAAA]<br>
+    <strong>DM:</strong> [Nome] · <strong>TL:</strong> [Nome]<br>
+    <strong>Próxima sprint:</strong> [DD/MM] a [DD/MM]
+  </div>
+</div>
+
+<!-- SECTION 1: Métricas -->
+<div class="section-header">
+  <h2>1. Métricas por dimensão</h2>
+</div>
+<div class="section-body">
+  <table>
+    <thead>
+      <tr>
+        <th>Dimensão</th>
+        <th>Métrica</th>
+        <th>Valor</th>
+        <th>Meta</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <!-- USO -->
+      <tr>
+        <td><span class="dim-label dim-uso">Uso</span></td>
+        <td>Consultas por dia (média)</td>
+        <td><span class="metric-val placeholder">[X]/dia</span></td>
+        <td><span style="color:var(--text-muted)">&gt; [X]</span></td>
+        <td><span class="sdot"><span class="dot dot-gray"></span>—</span></td>
+      </tr>
+      <tr>
+        <td><span class="dim-label dim-uso">Uso</span></td>
+        <td>Tempo médio de resposta</td>
+        <td><span class="metric-val placeholder">[X ms]</span><div class="metric-meta">Alerta A4: &gt; 3.000ms / 1h</div></td>
+        <td><span style="color:var(--text-muted)">&lt; 3.000ms</span></td>
+        <td><span class="sdot"><span class="dot dot-gray"></span>—</span></td>
+      </tr>
+      <!-- QUALIDADE -->
+      <tr>
+        <td><span class="dim-label dim-qualidade">Qualidade</span></td>
+        <td>Feedback positivo</td>
+        <td><span class="metric-val placeholder">[X%]</span><div class="metric-meta">Alerta A1: negativo &gt; 15% / 24h</div></td>
+        <td><span style="color:var(--text-muted)">&gt; 85%</span></td>
+        <td><span class="sdot"><span class="dot dot-gray"></span>—</span></td>
+      </tr>
+      <tr>
+        <td><span class="dim-label dim-qualidade">Qualidade</span></td>
+        <td>HITL rate total</td>
+        <td><span class="metric-val placeholder">[X%]</span><div class="metric-meta">Alerta A2: &gt; 25% / 1h</div></td>
+        <td><span style="color:var(--text-muted)">&lt; 25%</span></td>
+        <td><span class="sdot"><span class="dot dot-gray"></span>—</span></td>
+      </tr>
+      <tr>
+        <td><span class="dim-label dim-qualidade">Qualidade</span></td>
+        <td>&nbsp;&nbsp;&nbsp;↳ HITL por confiança baixa (G2a)</td>
+        <td><span class="metric-val placeholder">[X%]</span></td>
+        <td>—</td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td><span class="dim-label dim-qualidade">Qualidade</span></td>
+        <td>&nbsp;&nbsp;&nbsp;↳ HITL por tópico crítico (G2b)</td>
+        <td><span class="metric-val placeholder">[X%]</span></td>
+        <td>—</td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td><span class="dim-label dim-qualidade">Qualidade</span></td>
+        <td>Accuracy golden queries</td>
+        <td><span class="metric-val placeholder">[X%]</span><div class="metric-meta">Alerta A5: &lt; 75% (batch semanal)</div></td>
+        <td><span style="color:var(--text-muted)">≥ 80%</span></td>
+        <td><span class="sdot"><span class="dot dot-gray"></span>—</span></td>
+      </tr>
+      <!-- TÉCNICA -->
+      <tr>
+        <td><span class="dim-label dim-tecnica">Técnica</span></td>
+        <td>Latência P95</td>
+        <td><span class="metric-val placeholder">[X ms]</span><div class="metric-meta">Rollback trigger: P95 &gt; 8.000ms</div></td>
+        <td><span style="color:var(--text-muted)">&lt; 3.000ms</span></td>
+        <td><span class="sdot"><span class="dot dot-gray"></span>—</span></td>
+      </tr>
+      <tr>
+        <td><span class="dim-label dim-tecnica">Técnica</span></td>
+        <td>Taxa de erro HTTP</td>
+        <td><span class="metric-val placeholder">[X%]</span></td>
+        <td><span style="color:var(--text-muted)">&lt; 2%</span></td>
+        <td><span class="sdot"><span class="dot dot-gray"></span>—</span></td>
+      </tr>
+      <tr>
+        <td><span class="dim-label dim-tecnica">Técnica</span></td>
+        <td>Respostas rejeitadas (validator)</td>
+        <td><span class="metric-val placeholder">[X%]</span></td>
+        <td><span style="color:var(--text-muted)">= 0%</span></td>
+        <td><span class="sdot"><span class="dot dot-gray"></span>—</span></td>
+      </tr>
+      <!-- CONTEÚDO -->
+      <tr>
+        <td><span class="dim-label dim-conteudo">Conteúdo</span></td>
+        <td>Queries sem chunk (RAG gap)</td>
+        <td><span class="metric-val placeholder">[X%]</span><div class="metric-meta">Alerta A3: &gt; 20% / 24h</div></td>
+        <td><span style="color:var(--text-muted)">&lt; 20%</span></td>
+        <td><span class="sdot"><span class="dot dot-gray"></span>—</span></td>
+      </tr>
+      <tr>
+        <td><span class="dim-label dim-conteudo">Conteúdo</span></td>
+        <td>HITL não respondidos no SLA</td>
+        <td><span class="metric-val placeholder">[X] tickets</span><div class="metric-meta">Alerta A6: por ticket, em 80% do SLA</div></td>
+        <td><span style="color:var(--text-muted)">= 0</span></td>
+        <td><span class="sdot"><span class="dot dot-gray"></span>—</span></td>
+      </tr>
+      <tr>
+        <td><span class="dim-label dim-conteudo">Conteúdo</span></td>
+        <td>Top 3 documentos consultados</td>
+        <td colspan="3"><span style="color:var(--text-muted);font-style:italic">[Doc 1] · [Doc 2] · [Doc 3]</span></td>
+      </tr>
+      <tr>
+        <td><span class="dim-label dim-conteudo">Conteúdo</span></td>
+        <td>Tópico crítico mais acionado</td>
+        <td colspan="3"><span style="color:var(--text-muted);font-style:italic">T-0[X]: [nome do tópico] ([X] acionamentos)</span></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- SECTION 2: Alertas -->
+<div class="section-header" style="margin-top:14px;">
+  <h2>2. Status dos alertas na semana</h2>
+</div>
+<div class="section-body">
+  <table>
+    <thead>
+      <tr><th>Alerta</th><th>Descrição</th><th>Disparou?</th><th>Quando</th><th>Ação tomada</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td style="font-family:monospace;font-size:11px;color:var(--orange)">A1</td>
+        <td style="color:var(--text-muted);font-size:11px">Feedback negativo &gt; 15% / 24h</td>
+        <td><span class="alert-no">Não</span></td>
+        <td style="color:var(--text-muted)">—</td>
+        <td style="color:var(--text-muted)">—</td>
+      </tr>
+      <tr>
+        <td style="font-family:monospace;font-size:11px;color:var(--orange)">A2</td>
+        <td style="color:var(--text-muted);font-size:11px">HITL rate &gt; 25% / 1h</td>
+        <td><span class="alert-no">Não</span></td>
+        <td style="color:var(--text-muted)">—</td>
+        <td style="color:var(--text-muted)">—</td>
+      </tr>
+      <tr>
+        <td style="font-family:monospace;font-size:11px;color:var(--orange)">A3</td>
+        <td style="color:var(--text-muted);font-size:11px">RAG gap &gt; 20% / 24h</td>
+        <td><span class="alert-no">Não</span></td>
+        <td style="color:var(--text-muted)">—</td>
+        <td style="color:var(--text-muted)">—</td>
+      </tr>
+      <tr>
+        <td style="font-family:monospace;font-size:11px;color:var(--orange)">A4</td>
+        <td style="color:var(--text-muted);font-size:11px">Resp. média &gt; 3.000ms / 1h</td>
+        <td><span class="alert-no">Não</span></td>
+        <td style="color:var(--text-muted)">—</td>
+        <td style="color:var(--text-muted)">—</td>
+      </tr>
+      <tr>
+        <td style="font-family:monospace;font-size:11px;color:var(--orange)">A5</td>
+        <td style="color:var(--text-muted);font-size:11px">Accuracy &lt; 75% (batch semanal)</td>
+        <td><span class="alert-no">Não</span></td>
+        <td style="color:var(--text-muted)">—</td>
+        <td style="color:var(--text-muted)">—</td>
+      </tr>
+      <tr>
+        <td style="font-family:monospace;font-size:11px;color:var(--orange)">A6</td>
+        <td style="color:var(--text-muted);font-size:11px">HITL em 80% do SLA sem resp.</td>
+        <td><span class="alert-no">Não</span></td>
+        <td style="color:var(--text-muted)">—</td>
+        <td style="color:var(--text-muted)">—</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- SECTION 3: Feedback loop -->
+<div class="section-header" style="margin-top:14px;">
+  <h2>3. Feedback loop — painel da semana</h2>
+</div>
+<div class="section-body">
+  <table>
+    <thead>
+      <tr><th>#</th><th>Data</th><th>Tipo</th><th>Classificação</th><th>Status</th><th>Atendente notificado?</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td style="font-family:monospace;font-size:11px;color:var(--text-muted)">#ID-001</td>
+        <td style="color:var(--text-muted)">[DD/MM]</td>
+        <td><span class="badge badge-thumbs">thumbs down</span></td>
+        <td><span class="badge badge-doc">DOC</span></td>
+        <td><span class="status-fechado">✓ Fechado</span></td>
+        <td><span style="color:var(--green);font-size:11px;font-weight:700">Sim</span></td>
+      </tr>
+      <tr>
+        <td style="font-family:monospace;font-size:11px;color:var(--text-muted)">#ID-002</td>
+        <td style="color:var(--text-muted)">[DD/MM]</td>
+        <td><span class="badge badge-g2b">G2b crítico</span></td>
+        <td><span class="badge badge-prompt">PROMPT</span></td>
+        <td><span class="status-sprint">→ Em sprint</span></td>
+        <td><span style="color:var(--text-muted);font-size:11px">Não</span></td>
+      </tr>
+      <tr>
+        <td style="font-family:monospace;font-size:11px;color:var(--text-muted)">#ID-003</td>
+        <td style="color:var(--text-muted)">[DD/MM]</td>
+        <td><span class="badge badge-thumbs">thumbs down</span></td>
+        <td><span class="badge badge-chunk">CHUNK</span></td>
+        <td><span class="status-triado">⏳ Triado</span></td>
+        <td><span style="color:var(--text-muted);font-size:11px">Não</span></td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="summary-bar">
+    <span><strong>[X]</strong> recebidos</span>
+    <span>·</span>
+    <span><strong>[X]</strong> triados</span>
+    <span>·</span>
+    <span><strong>[X]</strong> em sprint</span>
+    <span>·</span>
+    <span><strong>[X]</strong> fechados esta semana</span>
+  </div>
+</div>
+
+<!-- SECTION 4: Causa raiz -->
+<div class="section-header" style="margin-top:14px;">
+  <h2>4. Análise de causa raiz — desvios relevantes</h2>
+</div>
+<div class="section-body">
+  <div class="free-text">
+    [Preencher somente quando algum alerta disparou ou métrica ficou fora da meta.
+    Descrever: desvio identificado → causa provável → ação definida.
+    Omitir seção se nada a reportar esta semana.]<br><br>
+    <em>Ex: "Accuracy caiu de 84% para 76% após inclusão de 3 novos documentos PROC.
+    Causa provável: novos chunks com sobreposição de conteúdo com PROC-042.
+    Ação: TL reindexar os 3 documentos com parâmetro de overlap reduzido até DD/MM."</em>
+  </div>
+</div>
+
+<!-- SECTION 5: Backlog -->
+<div class="section-header" style="margin-top:14px;">
+  <h2>5. Backlog da próxima sprint</h2>
+</div>
+<div class="section-body">
+  <table>
+    <thead>
+      <tr><th>#</th><th>Item</th><th>Tipo</th><th>Origem</th><th>Responsável</th><th>Prioridade</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td style="color:var(--text-muted);font-size:11px">1</td>
+        <td style="color:var(--text-muted);font-style:italic">[Descrição do item]</td>
+        <td><span class="badge badge-chunk">CHUNK</span></td>
+        <td style="color:var(--text-muted);font-size:11px">Feedback #ID</td>
+        <td><span class="resp-dgs">TL</span></td>
+        <td><span class="prio-alta">Alta</span></td>
+      </tr>
+      <tr>
+        <td style="color:var(--text-muted);font-size:11px">2</td>
+        <td style="color:var(--text-muted);font-style:italic">[Descrição do item]</td>
+        <td><span class="badge badge-prompt">PROMPT</span></td>
+        <td style="color:var(--text-muted);font-size:11px">Alerta A1</td>
+        <td><span class="resp-dgs">PS + TL</span></td>
+        <td><span class="prio-alta">Alta</span></td>
+      </tr>
+      <tr>
+        <td style="color:var(--text-muted);font-size:11px">3</td>
+        <td style="color:var(--text-muted);font-style:italic">[Descrição do item]</td>
+        <td><span class="badge badge-doc">DOC</span></td>
+        <td style="color:var(--text-muted);font-size:11px">Alerta A3</td>
+        <td><span class="resp-nt">NovaTech</span></td>
+        <td><span class="prio-media">Média</span></td>
+      </tr>
+      <tr>
+        <td style="color:var(--text-muted);font-size:11px">4</td>
+        <td style="color:var(--text-muted);font-style:italic">[Descrição do item]</td>
+        <td><span class="badge badge-thresh">THRESH</span></td>
+        <td style="color:var(--text-muted);font-size:11px">Alerta A2</td>
+        <td><span class="resp-dgs">TL</span></td>
+        <td><span class="prio-media">Média</span></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Footer -->
+<footer>
+  <span>NovaTech Assistant · Relatório Tático · DGS AI First Trail · 2026-06-27</span>
+  <span class="draft-badge">RASCUNHO — revisar antes de usar como entrega oficial</span>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard de Readiness — NovaTech Assistant</title>
+  <style>
+    :root {
+      --green: #22c55e;
+      --yellow: #eab308;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --purple: #a78bfa;
+      --gray: #6b7280;
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card2: #263349;
+      --border: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --bloqueante: #fb923c;
+      --desejavel: #818cf8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      padding: 24px;
+    }
+
+    .header { margin-bottom: 24px; }
+    .header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
+    .header p { color: var(--text-muted); margin-top: 4px; font-size: 13px; }
+    .demo-badge {
+      display: inline-block;
+      background: #7c3aed22;
+      border: 1px solid #7c3aed;
+      color: #a78bfa;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-top: 10px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .summary-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      text-align: center;
+    }
+    .summary-card .number { font-size: 30px; font-weight: 800; line-height: 1; }
+    .summary-card .label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px; }
+    .number.green { color: var(--green); }
+    .number.yellow { color: var(--yellow); }
+    .number.red { color: var(--red); }
+    .number.blue { color: var(--blue); }
+    .number.gray { color: var(--gray); }
+
+    .alert-bar {
+      background: #7f1d1d33;
+      border: 1px solid #b91c1c;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      color: #fca5a5;
+      font-size: 12px;
+    }
+    .alert-bar strong { color: #f87171; }
+
+    .warn-bar {
+      background: #78350f22;
+      border: 1px solid #92400e;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 20px;
+      color: #fcd34d;
+      font-size: 12px;
+    }
+    .warn-bar strong { color: #fbbf24; }
+
+    .legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .legend-item { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-muted); }
+    .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .dot-green { background: var(--green); box-shadow: 0 0 5px var(--green); }
+    .dot-yellow { background: var(--yellow); box-shadow: 0 0 5px var(--yellow); }
+    .dot-red { background: var(--red); box-shadow: 0 0 5px var(--red); }
+
+    .layer-section { margin-bottom: 18px; }
+    .layer-header {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 14px;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 8px 8px 0 0;
+      cursor: pointer; user-select: none;
+    }
+    .layer-header:hover { background: #2e3f5a; }
+    .layer-title { font-size: 14px; font-weight: 700; flex: 1; }
+    .layer-pills { display: flex; gap: 5px; }
+    .pill { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
+    .pill-green { background: #16532533; color: var(--green); border: 1px solid #16a34a55; }
+    .pill-yellow { background: #71350033; color: var(--yellow); border: 1px solid #a1620055; }
+    .pill-red { background: #7f1d1d33; color: var(--red); border: 1px solid #b91c1c55; }
+    .chevron { color: var(--text-muted); transition: transform 0.2s; font-size: 11px; }
+    .chevron.open { transform: rotate(180deg); }
+
+    .layer-table-wrap { border: 1px solid var(--border); border-top: none; border-radius: 0 0 8px 8px; overflow: hidden; }
+    .layer-table-wrap.hidden { display: none; }
+
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      background: #0f1e33;
+      color: var(--text-muted);
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;
+      padding: 7px 10px; text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    td { padding: 8px 10px; border-bottom: 1px solid #1e2d3d; vertical-align: top; font-size: 12px; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #1e2d3d44; }
+
+    .id-cell { font-family: monospace; color: var(--text-muted); font-size: 11px; white-space: nowrap; }
+    .criterio-text { max-width: 280px; }
+
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+    .badge-bloqueante { background: #7c2d1233; color: var(--bloqueante); border: 1px solid #9a3d1a55; }
+    .badge-desejavel { background: #1e1b4b33; color: var(--desejavel); border: 1px solid #4338ca55; }
+    .badge-new { background: #14532d33; color: #4ade80; border: 1px solid #16a34a55; font-size: 9px; margin-left: 4px; }
+
+    .status-dot { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+    .date-cell { color: var(--text-muted); font-size: 11px; white-space: nowrap; }
+    .obs-cell { color: var(--text-muted); font-size: 11px; max-width: 160px; }
+
+    /* Taxonomy section */
+    .taxonomy-section { margin-bottom: 20px; }
+    .section-title { font-size: 15px; font-weight: 700; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    .taxonomy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+    .taxonomy-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .taxonomy-card.special { border-color: #7c3aed55; background: #1e1b4b22; }
+    .t-code { font-family: monospace; font-size: 12px; font-weight: 700; color: var(--bloqueante); margin-bottom: 4px; }
+    .t-title { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .t-desc { font-size: 11px; color: var(--text-muted); line-height: 1.5; }
+    .t-source { font-size: 10px; color: #475569; margin-top: 6px; font-family: monospace; }
+
+    /* SLA table */
+    .sla-section { margin-bottom: 20px; }
+    .sla-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .sla-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+    .sla-type { font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+    .sla-p1 { color: #f87171; }
+    .sla-p2 { color: var(--yellow); }
+    .sla-hitl-crit { color: var(--bloqueante); }
+    .sla-hitl-conf { color: var(--purple); }
+    .sla-detail { font-size: 11px; color: var(--text-muted); line-height: 1.7; }
+
+    /* Rollback */
+    .rollback-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .rollback-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+    .rollback-level { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+    .level-l1 { color: #60a5fa; }
+    .level-l2 { color: var(--yellow); }
+    .level-l3 { color: var(--red); }
+    .rollback-desc { font-size: 11px; color: var(--text-muted); line-height: 1.6; }
+    .rollback-trigger { font-size: 10px; background: #0f172a; border: 1px solid var(--border); border-radius: 5px; padding: 5px 8px; margin-top: 8px; color: var(--text-muted); }
+    .rollback-trigger strong { color: var(--text); }
+
+    .premise-bar {
+      background: #0f2744;
+      border: 1px solid #1e3a5f;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+      font-size: 12px;
+    }
+    .premise-bar .p-code { font-weight: 700; color: #60a5fa; margin-right: 6px; }
+    .premise-risk { color: #fca5a5; font-size: 11px; margin-top: 4px; }
+
+    footer { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 11px; color: var(--text-muted); }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1>📊 Dashboard de Readiness — NovaTech Assistant</h1>
+  <p>Exercício 3.1 · Critérios de go-live com harness de governança · DGS AI First Trail</p>
+  <div class="demo-badge">🗓 Demo para Diretoria NovaTech: 2026-07-11 (D+14)</div>
+</div>
+
+<!-- Summary -->
+<div class="summary-grid">
+  <div class="summary-card"><div class="number red">11</div><div class="label">Bloqueantes 🔴</div></div>
+  <div class="summary-card"><div class="number yellow">6</div><div class="label">Em andamento 🟡</div></div>
+  <div class="summary-card"><div class="number green">5</div><div class="label">Concluídos 🟢</div></div>
+  <div class="summary-card"><div class="number gray">5</div><div class="label">Desejáveis</div></div>
+  <div class="summary-card"><div class="number blue">27</div><div class="label">Total critérios</div></div>
+</div>
+
+<!-- Alert bars -->
+<div class="alert-bar">⚠️ <strong>Caminho crítico:</strong> V1 (structured output) é pré-requisito de V2, V3, V4. TL deve priorizar V1 agora. V7 (classificador de intenção) pode ser desenvolvido em paralelo.</div>
+<div class="warn-bar">⚠️ <strong>Dependência externa bloqueante:</strong> G2a e G2b dependem de NovaTech indicar supervisor. DM deve acionar NovaTech até D+7. <strong>Risco P4:</strong> TL é único oncall fora do horário comercial.</div>
+
+<!-- Premises -->
+<div style="margin-bottom:20px;">
+  <div class="section-title">Premissas</div>
+  <div class="premise-bar"><span class="p-code">P1</span> Demo ≠ Go-live. Demo D+14 é gate de aprovação. Critérios BLOQUEANTES devem estar verdes antes da demo.</div>
+  <div class="premise-bar"><span class="p-code">P2</span> HITL (confiança baixa) depende de NovaTech indicar supervisor e canal Teams operacional.</div>
+  <div class="premise-bar">
+    <span class="p-code">P3</span> HITL (tópico crítico): fallback "um especialista entrará em contato" pressupõe processo ativo de retorno da NovaTech ao atendente.
+    <div class="premise-risk">⚠️ Risco: sem confirmação da NovaTech, fallback usa redirecionamento para documentação/ramal. DM deve confirmar antes do go-live.</div>
+  </div>
+  <div class="premise-bar">
+    <span class="p-code">P4</span> TL é único oncall fora do horário comercial. Sem rotação com Dev Sênior.
+    <div class="premise-risk">⚠️ Risco: cobertura degradada em fins de semana e feriados pós go-live.</div>
+  </div>
+</div>
+
+<!-- Legend -->
+<div class="legend">
+  <div class="legend-item"><span class="dot dot-green"></span> Concluído</div>
+  <div class="legend-item"><span class="dot dot-yellow"></span> Em andamento / parcial</div>
+  <div class="legend-item"><span class="dot dot-red"></span> Não iniciado / gap crítico</div>
+  <div class="legend-item"><span class="badge badge-bloqueante">BLOQUEANTE</span></div>
+  <div class="legend-item"><span class="badge badge-desejavel">DESEJÁVEL</span></div>
+  <div class="legend-item"><span class="badge badge-new">NOVO</span> Adicionado na iteração 5</div>
+</div>
+
+<!-- TAXONOMY -->
+<div class="taxonomy-section">
+  <div class="section-title">🏷 Taxonomia de Tópicos Críticos — HITL Obrigatório (T-01 a T-06)</div>
+  <div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">Queries classificadas nestes tópicos ativam HITL <strong>independente do confidence_score</strong>. Implementado pelo classificador de intenção V7.</div>
+  <div class="taxonomy-grid">
+    <div class="taxonomy-card">
+      <div class="t-code">T-01</div>
+      <div class="t-title">Cargas perigosas</div>
+      <div class="t-desc">"posso devolver explosivos?", "ANTT classe 2", "frete expresso perigosa"</div>
+      <div class="t-source">POL-001-B · FAQ-32</div>
+    </div>
+    <div class="taxonomy-card">
+      <div class="t-code">T-02</div>
+      <div class="t-title">SLA contratual e penalidades</div>
+      <div class="t-desc">"qual meu SLA?", "segunda violação de SLA", "incidente crítico Gold"</div>
+      <div class="t-source">SLA-2024-C · SLA-2024-E</div>
+    </div>
+    <div class="taxonomy-card">
+      <div class="t-code">T-03</div>
+      <div class="t-title">Incidente crítico</div>
+      <div class="t-desc">"carga de R$200k sumiu", "rastreamento parado 7h", "risco de segurança"</div>
+      <div class="t-source">SLA-2024-D</div>
+    </div>
+    <div class="taxonomy-card">
+      <div class="t-code">T-04</div>
+      <div class="t-title">Frete especial — documentos contraditórios</div>
+      <div class="t-desc">"multiplicador Nordeste", "fator de peso 2000kg", "prazo frete especial"</div>
+      <div class="t-source">PROC-042 vs PROC-042-v2 (conflito)</div>
+    </div>
+    <div class="taxonomy-card">
+      <div class="t-code">T-05</div>
+      <div class="t-title">Reembolso e responsabilidade financeira</div>
+      <div class="t-desc">"quem paga frete reverso?", "prazo expirado posso devolver?", "cálculo de crédito"</div>
+      <div class="t-source">POL-001-D · SLA-2024-E</div>
+    </div>
+    <div class="taxonomy-card special">
+      <div class="t-code">T-06 ⚠️</div>
+      <div class="t-title">Fonte exclusivamente FAQ informal</div>
+      <div class="t-desc">Quando único chunk recuperado é FAQ-38 ou FAQ-32. <em>Sinal de qualidade da fonte, não tópico de negócio.</em> Alta confiança aparente + fonte não validada = pior cenário.</div>
+      <div class="t-source">FAQ-Atendimento (NÃO validado por Compliance)</div>
+    </div>
+  </div>
+</div>
+
+<!-- LAYER 1 -->
+<div class="layer-section">
+  <div class="layer-header" onclick="toggleLayer('l1')">
+    <span class="layer-title">Camada 1 — Tool Orchestration</span>
+    <div class="layer-pills"><span class="pill pill-green">2 🟢</span><span class="pill pill-yellow">1 🟡</span><span class="pill pill-red">1 🔴</span></div>
+    <span class="chevron open" id="l1-chevron">▼</span>
+  </div>
+  <div class="layer-table-wrap" id="l1">
+    <table>
+      <thead><tr><th>ID</th><th>Critério</th><th>Class.</th><th>Status</th><th>Responsável</th><th>Data-alvo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td class="id-cell">T1</td><td class="criterio-text">Pipeline 847 docs indexados no Azure AI Search sem erro</td><td><span class="badge badge-bloqueante">BLOQUEANTE</span></td><td><span class="status-dot"><span class="dot dot-green"></span>Concluído</span></td><td>TL</td><td class="date-cell">—</td><td class="obs-cell">Funcional</td></tr>
+        <tr><td class="id-cell">T2</td><td class="criterio-text">Query endpoint retorna HTTP 200 com JSON válido (campos obrigatórios)</td><td><span class="badge badge-bloqueante">BLOQUEANTE</span></td><td><span class="status-dot"><span class="dot dot-yellow"></span>Parcial</span></td><td>TL</td><td class="date-cell">2026-07-04</td><td class="obs-cell">Aguarda V1</td></tr>
+        <tr><td class="id-cell">T3</td><td class="criterio-text">Bot Teams staging funcional (5 atendentes-piloto)</td><td><span class="badge badge-bloqueante">BLOQUEANTE</span></td><td><span class="status-dot"><span class="dot dot-green"></span>Concluído</span></td><td>TL</td><td class="date-cell">—</td><td class="obs-cell">Staging ok</td></tr>
+        <tr><td class="id-cell">T4</td><td class="criterio-text">Feedback API conforme AGENTS.md (Zod ativo, sem logging PII)</td><td><span class="badge badge-bloqueante">BLOQUEANTE</span></td><td><span class="status-dot"><span class="dot dot-red"></span>Gap crítico</span></td><td>Dev Sênior</td><td class="date-cell">2026-07-02</td><td class="obs-cell">Violação B1+B3 confirmada</td></tr>
+        <tr><td class="id-cell">T5</td><td class="criterio-text">Timeout handling 5s → mensagem de indisponibilidade</td><td><span class="badge badge-desejavel">DESEJÁVEL</span></td><td><span class="status-dot"><span class="dot dot-red"></span>Pendente</span></td><td>Dev Pleno</td><td class="date-cell">Go-live</td><td class="obs-cell">—</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- LAYER 2 -->
+<div class="layer-section">
+  <div class="layer-header" onclick="toggleLayer('l2')">
+    <span class="layer-title">Camada 2 — Verification Loops</span>
+    <div class="layer-pills"><span class="pill pill-green">0 🟢</span><span class="pill pill-yellow">2 🟡</span><span class="pill pill-red">5 🔴</span></div>
+    <span class="chevron open" id="l2-chevron">▼</span>
+  </div>
+  <div class="layer-table-wrap" id="l2">
+    <table>
+      <thead><tr><th>ID</th><th>Critério</th><th>Class.</th><th>Status</th><th>Responsável</th><th>Data-alvo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td class="id-cell">V1</td><td class="criterio-text">Structured output: <code>answer</code>, <code>source_document</code>, <code>confidence_score</code>, <code>last_updated</code></td><td><span class="badge badge-bloqueante">BLOQUEANTE</span></td><td><span class="status-dot"><span class="dot dot-red"></span>Gap crítico</span></td><td>TL + Dev Sênior</td><td class="date-cell">2026-07-04</td><td class="obs-cell">🔗 Pré-req: V2,V3,V4</td></tr>
+        <tr><td class="id-cell">V2</td><td class="criterio-text"><code>response_validator.ts</code> rejeita respostas sem <code>source_document</code></td><td><span class="badge badge-bloqueante">BLOQUEANTE</span></td><td><span class="status-dot"><span class="dot dot-red"></span>Gap crítico</span></td><td>Dev Sênior</td><td class="date-cell">2026-07-04</td><td class="obs-cell">Dep: V1</td></tr>
+        <tr><td class="id-cell">V3</td><td class="criterio-text">3 faixas de confiança: ≥0,80 normal · 0,50–0,79 aviso · &lt;0,50 HITL/não encontrei</td><td><span class="badge badge-bloqueante">BLOQUEANTE</span></td><td><span class="status-dot"><span class="dot dot-red"></span>Gap crítico</span></td><td>TL</td><td class="date-cell">2026-07-06</td><td class="obs-cell">Dep: V1</td></tr>
+        <tr><td class="id-cell">V4</td><td class="criterio-text">Taxa de alucinação = 0% após structured output</td><td><span class="badge badge-bloqueante">BLOQUEANTE</span></td><td><span class="status-dot"><span class="dot dot-red"></span>Gap crítico</span></td><td>TL</td><td class="date-cell">2026-07-07</td><td class="obs-cell">Dep: V1, V2</td></tr>
+        <tr><td class="id-cell">V5</td><td class="criterio-text">Golden queries ≥ 80% accuracy (meta contratual)</td><td><span class="badge badge-bloqueante">BLOQUEANTE</span></td><td><span class="status-dot"><span class="dot dot-yellow"></span>Parcial</span></td><td>QA</td><td class="date-cell">2026-07-07</td><td class="obs-cell">88% inclui alucinações</td></tr>
+        <tr><td class="id-cell">V6</td><td class="criterio-text"><code>last_updated</code> exposto em todas as respostas (ADR-0003)</td><td><span class="badge badge-bloqueante">BLOQUEANTE</span></td><td><span class="status-dot"><span class="dot dot-yellow"></span>Parcial</span></td><td>Dev Sênior</td><td class="date-cell">2026-07-04</td><td class="obs-cell">Dado existe, não exposto</td></tr>
+        <tr style="background:#14532d11"><td class="id-cell">V7 <span class="badge badge-new">NOVO</span></td><td class="criterio-text"><strong>Classificador de intenção:</strong> identifica T-01 a T-06 antes do RAG → <code>is_critical: true</code> no payload. Pré-req do G2b.</td><td><span class="badge badge-bloqueante">BLOQUEANTE</span></td><td><span class="status-dot"><span class="dot dot-red"></span>Gap crítico</span></td><td>TL</td><td class="date-cell">2026-07-06</td><td class="obs-cell">Paralelo a V1</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- LAYER 3 -->
+<div class="layer-section">
+  <div class="layer-header" onclick="toggleLayer('l3')">
+    <span class="layer-title">Camada 3 — Context &amp; Memory</span>
+    <div class="layer-pills"><span class="pill pill-green">2 🟢</span><span class="pill pill-yellow">2 🟡</span><span class="pill pill-red">0 🔴</span></div>
+    <span class="chevron open" id="l3-chevron">▼</span>
+  </div>
+  <div class="layer-table-wrap" id="l3">
+    <table>
+      <thead><tr><th>ID</th><th>Critério</th><th>Class.</th><th>Status</th><th>Responsável</th><th>Data-alvo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td class="id-cell">C1</td><td class="criterio-text">Histórico de 3 turnos funcional (ADR-0002)</td><td><span class="badge badge-bloqueante">BLOQUEANTE</span></td><td><span class="status-dot"><span class="dot dot-green"></span>Concluído</span></td><td>—</td><td class="date-cell">—</td><td class="obs-cell">ADR-0002 implementado</td></tr>
+        <tr><td class="id-cell">C2</td><td class="criterio-text">12 docs contraditórios com metadado de vigência (ADR-0003)</td><td><span class="badge badge-bloqueante">BLOQUEANTE</span></td><td><span class="status-dot"><span class="dot dot-green"></span>Concluído</span></td><td>—</td><td class="date-cell">—</td><td class="obs-cell">ADR-0003 implementado</td></tr>
+        <tr><td class="id-cell">C3</td><td class="criterio-text">System prompt com guardrails cenário 2 (DEVE / NÃO DEVE / QUANDO EM DÚVIDA)</td><td><span class="badge badge-bloqueante">BLOQUEANTE</span></td><td><span class="status-dot"><span class="dot dot-yellow"></span>Parcial</span></td><td>PS + TL</td><td class="date-cell">2026-07-06</td><td class="obs-cell">Versão básica cenário 1</td></tr>
+        <tr><td class="id-cell">C4</td><td class="criterio-text">Context budget monitorado (~12K tokens ADR-0002)</td><td><span class="badge badge-desejavel">DESEJÁVEL</span></td><td><span class="status-dot"><span class="dot dot-yellow"></span>Parcial</span></td><td>TL</td><td class="date-cell">Go-live</td><td class="obs-cell">ADR ok; monitor pós go-live</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- LAYER 4 -->
+<div class="layer-section">
+  <div class="layer-header" onclick="toggleLayer('l4')">
+    <span class="layer-title">Camada 4 — Guardrails</span>
+    <div class="layer-pills"><span class="pill pill-green">0 🟢</span><span class="pill pill-yellow">1 🟡</span><span class="pill pill-red">4 🔴</span></div>
+    <span class="chevron open" id="l4-chevron">▼</span>
+  </div>
+  <div class="layer-table-wrap" id="l4">
+    <table>
+      <thead><tr><th>ID</th><th>Critério</th><th>Class.</th><th>Status</th><th>Responsável</th><th>Data-alvo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td class="id-cell">G1</td><td class="criterio-text">Módulo feedback revisado: Zod ativo, sem logging dados sensíveis</td><td><span class="badge badge-bloqueante">BLOQUEANTE</span></td><td><span class="status-dot"><span class="dot dot-red"></span>Gap crítico</span></td><td>Dev Sênior + TL</td><td class="date-cell">2026-07-02</td><td class="obs-cell">Violação B1+B3</td></tr>
+        <tr><td class="id-cell">G2a</td><td class="criterio-text"><strong>[HITL — confiança]</strong> confidence &lt;0,50 → fila supervisão NovaTech. SLA: 2h. Fallback: "não encontrei"</td><td><span class="badge badge-bloqueante">BLOQUEANTE</span></td><td><span class="status-dot"><span class="dot dot-red"></span>Gap crítico</span></td><td>TL + NovaTech</td><td class="date-cell">A confirmar</td><td class="obs-cell">⚠️ Dep. externa</td></tr>
+        <tr style="background:#1e1b4b11"><td class="id-cell">G2b <span class="badge badge-new">NOVO</span></td><td class="criterio-text"><strong>[HITL — criticidade]</strong> is_critical:true (T-01–T-06) → fila supervisão NovaTech, qualquer confidence. SLA: 30min. Fallback P3.</td><td><span class="badge badge-bloqueante">BLOQUEANTE</span></td><td><span class="status-dot"><span class="dot dot-red"></span>Gap crítico</span></td><td>TL + NovaTech</td><td class="date-cell">A confirmar</td><td class="obs-cell">Dep: V7 + NovaTech</td></tr>
+        <tr><td class="id-cell">G3</td><td class="criterio-text">Resposta "não encontrei" garantida programaticamente quando sem chunk relevante</td><td><span class="badge badge-bloqueante">BLOQUEANTE</span></td><td><span class="status-dot"><span class="dot dot-yellow"></span>Parcial</span></td><td>TL</td><td class="date-cell">2026-07-04</td><td class="obs-cell">Dep: V1</td></tr>
+        <tr><td class="id-cell">G4</td><td class="criterio-text">Auditoria AGENTS.md em todos os módulos gerados pelo Copilot</td><td><span class="badge badge-bloqueante">BLOQUEANTE</span></td><td><span class="status-dot"><span class="dot dot-red"></span>Gap crítico</span></td><td>TL + QA</td><td class="date-cell">2026-07-05</td><td class="obs-cell">Escopo desconhecido</td></tr>
+        <tr><td class="id-cell">G5</td><td class="criterio-text">Rate limiting por usuário</td><td><span class="badge badge-desejavel">DESEJÁVEL</span></td><td><span class="status-dot"><span class="dot dot-red"></span>Pendente</span></td><td>Dev Pleno</td><td class="date-cell">Go-live</td><td class="obs-cell">—</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- LAYER 5 -->
+<div class="layer-section">
+  <div class="layer-header" onclick="toggleLayer('l5')">
+    <span class="layer-title">Camada 5 — Observability</span>
+    <div class="layer-pills"><span class="pill pill-green">1 🟢</span><span class="pill pill-yellow">1 🟡</span><span class="pill pill-red">1 🔴</span></div>
+    <span class="chevron open" id="l5-chevron">▼</span>
+  </div>
+  <div class="layer-table-wrap" id="l5">
+    <table>
+      <thead><tr><th>ID</th><th>Critério</th><th>Class.</th><th>Status</th><th>Responsável</th><th>Data-alvo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td class="id-cell">O1</td><td class="criterio-text">Logs estruturados por query (inclui <code>is_critical</code>, <code>confidence_score</code>, <code>source_document</code>)</td><td><span class="badge badge-bloqueante">BLOQUEANTE</span></td><td><span class="status-dot"><span class="dot dot-yellow"></span>Parcial</span></td><td>Dev Sênior</td><td class="date-cell">2026-07-06</td><td class="obs-cell">Logs básicos, sem campos de IA</td></tr>
+        <tr><td class="id-cell">O2</td><td class="criterio-text">Health check <code>/health</code> — Azure AI Search, Azure OpenAI, bot</td><td><span class="badge badge-bloqueante">BLOQUEANTE</span></td><td><span class="status-dot"><span class="dot dot-green"></span>Concluído</span></td><td>—</td><td class="date-cell">—</td><td class="obs-cell">Funcional</td></tr>
+        <tr style="background:#14532d11"><td class="id-cell">O3 <span class="badge badge-new">NOVO</span></td><td class="criterio-text"><strong>Alertas Azure Monitor → webhook Teams (DM, TL, QA)</strong> quando error_rate &gt;15%/10min ou health DOWN. Sem Kibana.</td><td><span class="badge badge-bloqueante">BLOQUEANTE</span></td><td><span class="status-dot"><span class="dot dot-red"></span>Gap crítico</span></td><td>TL</td><td class="date-cell">2026-07-06</td><td class="obs-cell">Azure Monitor nativo</td></tr>
+        <tr><td class="id-cell">O4</td><td class="criterio-text">Dashboard: response_time P95, error_rate, confidence médio, HITL rate</td><td><span class="badge badge-desejavel">DESEJÁVEL</span></td><td><span class="status-dot"><span class="dot dot-red"></span>Pendente</span></td><td>Dev Pleno</td><td class="date-cell">Go-live</td><td class="obs-cell">Pós demo</td></tr>
+        <tr><td class="id-cell">O5</td><td class="criterio-text">Feedback atendente (thumbs) consultável pelo time</td><td><span class="badge badge-desejavel">DESEJÁVEL</span></td><td><span class="status-dot"><span class="dot dot-red"></span>Pendente</span></td><td>Dev Sênior</td><td class="date-cell">Go-live</td><td class="obs-cell">Dep: T4</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- SLA -->
+<div class="sla-section" style="margin-top:24px;">
+  <div class="section-title">⏱ SLA de Alertas e HITL</div>
+  <div class="sla-grid">
+    <div class="sla-card">
+      <div class="sla-type sla-p1">P1 — Sistema crítico (health DOWN / error_rate >20%)</div>
+      <div class="sla-detail">Demo: resp 5min · resol 15min<br>Pós go-live comercial: resp 15min · resol 1h<br>Fora horário (TL oncall): resp 30min · resol 2h<br>Fallback: L3 automático</div>
+    </div>
+    <div class="sla-card">
+      <div class="sla-type sla-p2">P2 — Degradação (confidence baixo / error 10–20%)</div>
+      <div class="sla-detail">Demo: resp 5min · resol 30min<br>Pós go-live comercial: resp 30min · resol 2h<br>Fallback: L2 automático</div>
+    </div>
+    <div class="sla-card">
+      <div class="sla-type sla-hitl-crit">HITL — Tópico crítico (T-01 a T-06)</div>
+      <div class="sla-detail">Confiança: qualquer valor<br>SLA supervisor NovaTech: 30min<br>Fallback P3: redirecionamento para documentação/ramal</div>
+    </div>
+    <div class="sla-card">
+      <div class="sla-type sla-hitl-conf">HITL — Baixa confiança (&lt;0,50)</div>
+      <div class="sla-detail">Tópico: não crítico<br>SLA supervisor NovaTech: 2h<br>Fallback: "Não encontrei resposta com confiança suficiente."</div>
+    </div>
+  </div>
+</div>
+
+<!-- Rollback -->
+<div style="margin-top:8px;">
+  <div class="section-title">🔄 Plano de Rollback</div>
+  <div class="rollback-grid">
+    <div class="rollback-card">
+      <div class="rollback-level level-l1">L1 — Alerta</div>
+      <div class="rollback-desc">Azure Monitor detecta → notifica canal Teams. Sistema continua operando. DM em standby. Reavaliação em 5 min.</div>
+      <div class="rollback-trigger"><strong>Gatilho:</strong> Sinal detectado, abaixo do threshold ou há menos de 2 min</div>
+    </div>
+    <div class="rollback-card">
+      <div class="rollback-level level-l2">L2 — Degradação Controlada</div>
+      <div class="rollback-desc">Bot Teams desabilitado. Atendentes em modo manual. DM comunica supervisores NovaTech com previsão.</div>
+      <div class="rollback-trigger"><strong>Gatilho:</strong> Sinal persistindo >5 min em L1 OU ≥3 reportes de atendente em 30 min</div>
+    </div>
+    <div class="rollback-card">
+      <div class="rollback-level level-l3">L3 — Shutdown Completo</div>
+      <div class="rollback-desc">Query endpoint desabilitado. Sistema offline. DM comunica NovaTech formalmente com previsão de investigação.</div>
+      <div class="rollback-trigger"><strong>Gatilho:</strong> Error rate >20% por >10 min OU falha crítica de segurança</div>
+    </div>
+  </div>
+  <div style="font-size:12px;color:var(--text-muted);padding:10px 0;">
+    <strong style="color:var(--text)">Reativação (sempre manual):</strong> TL root cause → fix staging → QA valida golden queries → <strong>DM autoriza explicitamente</strong>
+  </div>
+</div>
+
+<footer>
+  NovaTech Assistant — Exercício 3.1 v2 · DGS AI First Trail · 2026-06-27<br>
+  <em>[RASCUNHO — revisar antes de usar como entrega oficial]</em>
+</footer>
+
+<script>
+  function toggleLayer(id) {
+    const wrap = document.getElementById(id);
+    const chevron = document.getElementById(id + '-chevron');
+    if (wrap.classList.contains('hidden')) {
+      wrap.classList.remove('hidden');
+      chevron.classList.add('open');
+    } else {
+      wrap.classList.add('hidden');
+      chevron.classList.remove('open');
+    }
+  }
+</script>
+</body>
+</html>
